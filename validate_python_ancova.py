@@ -1,28 +1,28 @@
-"""Recomputes the eight analyses with statsmodels on the data sets exported by export_for_python.R and
-compares them with the p values computed in R. Needs numpy, pandas, scipy, statsmodels."""
-import sys
-import numpy as np, pandas as pd, scipy, statsmodels
+# Recomputes the eight tests with statsmodels on the data sets written by validate_ancova.R.
+import pandas as pd
 import statsmodels.formula.api as smf
 from statsmodels.stats.anova import anova_lm
 
-ALPHA = 0.05
-data = pd.read_csv("check/datasets.csv"); rp = pd.read_csv("check/r_pvalues.csv").set_index("case")
-print(f"Python {sys.version.split()[0]} | numpy {np.__version__} | scipy {scipy.__version__} | statsmodels {statsmodels.__version__}")
-rows = []
+data = pd.read_csv("check/datasets.csv")
+rp = pd.read_csv("check/r_pvalues.csv").set_index("case")
+
+def pval(formula, d, row, **kw):
+    return anova_lm(smf.ols(formula, d).fit(), **kw).loc[row, "PR(>F)"]
+
+worst = 0.0
 for case, d in data.groupby("case"):
-    d = d.copy(); d["A"] = d["A"].astype("category"); d["xc"] = d["x"] - d["x"].mean()
-    p = {}
-    p["Oneway"] = anova_lm(smf.ols("y ~ C(A)", d).fit()).loc["C(A)", "PR(>F)"]
-    p["R_default"] = anova_lm(smf.ols("y ~ C(A) * x", d).fit()).loc["C(A)", "PR(>F)"]
-    p["TypeII"] = anova_lm(smf.ols("y ~ C(A) * x", d).fit(), typ=2).loc["C(A)", "PR(>F)"]
-    p["ANCOVA"] = anova_lm(smf.ols("y ~ x + C(A)", d).fit(), typ=2).loc["C(A)", "PR(>F)"]
-    p["TypeIII_raw"] = anova_lm(smf.ols("y ~ C(A, Sum) * x", d).fit(), typ=3).loc["C(A, Sum)", "PR(>F)"]
-    fc = smf.ols("y ~ C(A, Sum) * xc", d).fit()
-    p["TypeIII_ctr"] = anova_lm(fc, typ=3).loc["C(A, Sum)", "PR(>F)"]
-    p["TypeIII_ctr_HC3"] = anova_lm(fc, typ=3, robust="hc3").loc["C(A, Sum)", "PR(>F)"]
-    p_int = anova_lm(smf.ols("y ~ C(A) * x", d).fit(), typ=2).loc["C(A):x", "PR(>F)"]
-    p["Drop_int"] = p["ANCOVA"] if p_int > ALPHA else p["TypeIII_raw"]
-    rows.append(pd.Series({k: abs(v - rp.loc[case, k]) for k, v in p.items()}, name=case))
-diff = pd.DataFrame(rows)
-print(f"{len(diff)} data sets; largest absolute difference in p over all analyses: {diff.values.max():.2e}")
-print(diff.max().apply(lambda v: f"{v:.2e}").to_string())
+    d = d.assign(A=d.A.astype("category"), xc=d.x - d.x.mean())
+    p = {
+        "Oneway": pval("y ~ C(A)", d, "C(A)"),
+        "R_default": pval("y ~ C(A) * x", d, "C(A)"),
+        "TypeII": pval("y ~ C(A) * x", d, "C(A)", typ=2),
+        "ANCOVA": pval("y ~ x + C(A)", d, "C(A)", typ=2),
+        "TypeIII_raw": pval("y ~ C(A, Sum) * x", d, "C(A, Sum)", typ=3),
+        "TypeIII_ctr": pval("y ~ C(A, Sum) * xc", d, "C(A, Sum)", typ=3),
+        "TypeIII_ctr_HC3": pval("y ~ C(A, Sum) * xc", d, "C(A, Sum)", typ=3, robust="hc3"),
+    }
+    p_int = pval("y ~ C(A) * x", d, "C(A):x", typ=2)
+    p["Drop_int"] = p["ANCOVA"] if p_int > 0.05 else p["TypeIII_raw"]
+    worst = max(worst, max(abs(v - rp.loc[case, k]) for k, v in p.items()))
+
+print(f"{data.case.nunique()} data sets, largest difference in p: {worst:.2e}")
