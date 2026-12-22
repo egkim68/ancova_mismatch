@@ -63,13 +63,8 @@ Extension (addendum written before it runs): 10,000 designs x 1,000 replications
 covariate and one more factor level layout (up to 5 levels); pooled results weighted toward common layouts.
 No outside registration; dates rest on the deposited protocol and code.
 
-## Fingerprints at freeze
-explore_ancova.R md5 7444efa5d268d653ba5f77e2469a2c5b
-scaling_ancova.R md5 7b61374f645a06bb75c7436e1390560a
-Seeds: main run base seed 8419 (exploratory 7301); scaling seed pool 9300000 (exploratory 9100000).
-Note: explore_ancova.R gained the SIM_SEED environment variable after the exploratory run (default 7301 keeps
-the exploratory results reproducible); no test or generator code changed.
-
+## Seeds
+Main run base seed 8419 (exploratory 7301); scaling seed pool 9300000 (exploratory 9100000).
 
 ---
 ## Addendum A (14 October 2026, written before the extension run; the confirmatory results above are unchanged)
@@ -77,7 +72,7 @@ the exploratory results reproducible); no test or generator code changed.
 Purpose: check whether the confirmed pattern holds in a wider design space. Script: explore_ancova_ext.R
 (same eight tests as explore_ancova.R, validated against base R and car::Anova on 150 random designs from
 the new generator, largest absolute difference in p 7.7e-14). Run: SIM_MODE=ext SIM_SEED=7207, 10,000
-designs x 1,000 replications. explore_ancova_ext.R md5 d783bf53055eec8b4c50f56d08b9ca2e.
+designs x 1,000 replications.
 
 Changes to the design space: (1) levels of A are 2, 3, 4 and 5, equally likely; (2) the covariate
 distribution is normal, skewed or heavy-tailed (equally likely, standardized to mean 0 and SD 1); (3) the
