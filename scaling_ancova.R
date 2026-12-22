@@ -1,13 +1,13 @@
-# SCALING EXPERIMENT (H8): multiply every group size by 1, 2, 4, 8, 16 for designs chosen by rule.
-# Hypothesis mismatch: error tends to 1 as n grows. Variance mismatch: error settles at a fixed level.
-# Needs explore_ancova.R in the same folder (its functions are reused). Base R only. Writes CSV only.
+# Scaling experiment: group sizes multiplied by 1, 2, 4, 8, 16 for designs chosen by rule.
+# Uses the functions in explore_ancova.R.
+
 Sys.setenv(SIM_RUN = "0")
-source("explore_ancova.R")                                           # defines draw_design(), run_design(), METHODS ...
+source("explore_ancova.R")
 SC_REPS <- as.integer(Sys.getenv("SC_REPS", unset = "300")); SC_DESIGNS <- as.integer(Sys.getenv("SC_DESIGNS", unset = "12"))
-SC_SEED <- as.integer(Sys.getenv("SC_SEED", unset = "9100000"))       # pool of design seeds, separate from the main runs
+SC_SEED <- as.integer(Sys.getenv("SC_SEED", unset = "9100000"))
 FACTORS <- c(1, 2, 4, 8, 16)
 SC_DIR <- file.path(OUTPUT_ROOT, "ancova_scaling"); dir.create(SC_DIR, recursive = TRUE, showWarnings = FALSE)
-N_REPS <- SC_REPS                                                    # run_design() reads this global
+N_REPS <- SC_REPS
 
 rules <- list(
   set1_raw_mismatch  = function(d) d$a_effect == 0 & d$slope_range > 0 & d$d0 >= 2 & d$sd_ratio == 1,
