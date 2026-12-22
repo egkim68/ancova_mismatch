@@ -6,7 +6,7 @@ Title: Hypothesis Mismatch and Variance Mismatch in ANCOVA With Unequal Slopes: 
 criterion is met only if the confirmatory run shows a clearly stronger pattern than needed.
 
 ## Question, null, analyses
-As in PROTOCOL_ancova_v0.md: eight analyses of the effect of a categorical factor A (2 to 4 levels) in a
+Eight analyses of the effect of a categorical factor A (2 to 4 levels) in a
 model with a numeric covariate x and a possible A-by-x interaction. Null: equal adjusted means at the
 population grand mean of x. A design is harmful for an analysis if its Type I error exceeds .10 (.075 and
 .15 as sensitivity lines). Strata used below: interaction = slope range > 0; covariate imbalance = group
@@ -63,23 +63,12 @@ Extension (addendum written before it runs): 10,000 designs x 1,000 replications
 covariate and one more factor level layout (up to 5 levels); pooled results weighted toward common layouts.
 No outside registration; dates rest on the deposited protocol and code.
 
-## Theory section (planned, not yet built)
-Conditional on the covariate values, each F test is a quadratic form in normal errors, so its exact Type I
-error can be computed with Imhof's (1961) method for any group sizes, slopes, and variances. Two
-propositions parallel the two-way paper: (1) noncentrality grows with N when the tested contrast is nonzero
-under the null (hypothesis mismatch; error tends to 1); (2) with equal slopes the pooled-variance test
-converges to a fixed error given by a weighted sum of chi-square variates (variance mismatch). To be built
-and checked against the simulation before it is claimed.
-
 ## Fingerprints at freeze
 explore_ancova.R md5 7444efa5d268d653ba5f77e2469a2c5b
 scaling_ancova.R md5 7b61374f645a06bb75c7436e1390560a
 Seeds: main run base seed 8419 (exploratory 7301); scaling seed pool 9300000 (exploratory 9100000).
 Note: explore_ancova.R gained the SIM_SEED environment variable after the exploratory run (default 7301 keeps
 the exploratory results reproducible); no test or generator code changed.
-Open at freeze: the extension design (one covariate with a skewed covariate and up to 5 levels) is to be
-written as a dated addendum before that run; the theory section is not built; the literature gap needs a
-fuller search before it is claimed in the manuscript.
 
 
 ---
