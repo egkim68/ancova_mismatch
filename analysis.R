@@ -34,7 +34,8 @@ check <- function(d, sh, fl) {
   s <- r(sapply(M, sh, d = d))
   imb <- subset(d, slope_range == 0 & cov_imbalance > 0)
   far <- subset(d, slope_range > 0 & d0 >= 2)
-  eqv <- subset(d, sd_ratio == 1); uneq <- subset(d, sd_ratio > 1)
+  eqv <- subset(d, sd_ratio == 1)
+  uneq <- subset(d, sd_ratio > 1)
   v <- list(
     H1 = c(s["R_default"], s["R_default"] - max(s[M != "R_default"])),
     H2 = sapply(c("Oneway", "R_default", "TypeII", "ANCOVA"), sh, d = imb),

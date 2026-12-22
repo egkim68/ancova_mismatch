@@ -4,7 +4,11 @@
 Sys.setenv(SIM_RUN = "0", SIM_MODE = "full", SIM_SEED = "8419", SIM_OUTPUT_ROOT = tempdir())
 source("explore_ancova.R")   # design generator only
 
-proj <- function(X) { q <- qr.Q(qr(X)); tcrossprod(q) }
+# projection matrix onto the columns of X
+proj <- function(X) {
+  q <- qr.Q(qr(X))
+  tcrossprod(q)
+}
 
 imhof <- function(S, w) {
   ev <- eigen(S, symmetric = TRUE)
@@ -28,12 +32,22 @@ exact_p <- function(Pn, Pd, df1, df2, mu, sdv) {
 
 # exact errors of the classical tests for one draw of the covariate
 draw_errors <- function(gr, a, pop = FALSE) {
-  A <- rep(gr$g, gr$n); N <- length(A); dA <- a - 1
-  sA <- contr.sum(a)[A, , drop = FALSE]; one <- rep(1, N); sdv <- rep(gr$sd, gr$n)
-  x0 <- rep(gr$mx, gr$n) + rnorm(N); xr <- gr$L[1] + x0; xc <- xr - mean(xr)
+  A <- rep(gr$g, gr$n)
+  N <- length(A)
+  dA <- a - 1
+  sA <- contr.sum(a)[A, , drop = FALSE]
+  one <- rep(1, N)
+  sdv <- rep(gr$sd, gr$n)
+  x0 <- rep(gr$mx, gr$n) + rnorm(N)
+  xr <- gr$L[1] + x0
+  xc <- xr - mean(xr)
   mu <- rep(gr$beta, gr$n) * x0
-  Pf <- proj(cbind(one, sA, xc, sA * xc)); P1 <- proj(one); PA <- proj(cbind(one, sA))
-  PX <- proj(cbind(one, xc)); Padd <- proj(cbind(one, xc, sA)); df <- N - 2 * a
+  Pf <- proj(cbind(one, sA, xc, sA * xc))
+  P1 <- proj(one)
+  PA <- proj(cbind(one, sA))
+  PX <- proj(cbind(one, xc))
+  Padd <- proj(cbind(one, xc, sA))
+  df <- N - 2 * a
   e <- c(Oneway = exact_p(PA - P1, PA, dA, N - a, mu, sdv),
          R_default = exact_p(PA - P1, Pf, dA, df, mu, sdv),
          TypeII = exact_p(Padd - PX, Pf, dA, df, mu, sdv),
@@ -51,9 +65,11 @@ res <- read.csv("output/ancova_full/ancova_results.csv")
 
 # Table 6: 40 null designs with normal errors, 300 covariate draws each
 sel <- subset(res, shape == "normal" & a_effect == 0)
-set.seed(1); sel <- sel[sample(nrow(sel), 40), ]
+set.seed(1)
+sel <- sel[sample(nrow(sel), 40), ]
 ex <- do.call(rbind, parallel::mclapply(seq_len(nrow(sel)), function(i) {
-  d <- draw_design(sel$design_id[i], sel$seed[i]); gr <- build_groups(d)
+  d <- draw_design(sel$design_id[i], sel$seed[i])
+  gr <- build_groups(d)
   set.seed(d$seed + 99L)
   colMeans(t(replicate(300, draw_errors(gr, d$a, pop = TRUE))))
 }, mc.cores = max(1L, parallel::detectCores() - 1L)))
@@ -73,7 +89,10 @@ cat(sprintf("sample-centered %.4f, true-centered %.4f, largest difference %.4f, 
 
 # Table 7: one two-level design per scaling set, group sizes x1 to x8, 60 draws each
 ok <- res$shape == "normal" & res$a_effect == 0 & res$N_target < 70 & res$a == 2
-pick <- function(k) { r <- res[ok & k, ][1, ]; draw_design(r$design_id, r$seed) }
+pick <- function(k) {
+  r <- res[ok & k, ][1, ]
+  draw_design(r$design_id, r$seed)
+}
 sets <- list(
   interaction = pick(res$slope_range > 0 & res$d0 >= 2 & res$sd_ratio == 1),
   imbalance = pick(res$slope_range == 0 & res$cov_imbalance > 0.5 & res$sd_ratio == 1),
@@ -82,30 +101,51 @@ t7 <- list()
 for (s in names(sets)) {
   d <- sets[[s]]
   tab <- sapply(c(1, 2, 4, 8), function(m) {
-    gr <- build_groups(d); gr$n <- gr$n * m
+    gr <- build_groups(d)
+    gr$n <- gr$n * m
     set.seed(d$seed + 7)
     e <- t(replicate(60, draw_errors(gr, d$a)))
     c(colMeans(e), se_max = max(apply(e, 2, sd) / sqrt(60)))
   })
   colnames(tab) <- paste0("x", c(1, 2, 4, 8))
-  cat("\n", s, "( N =", sum(build_groups(d)$n), "at x1 )\n"); print(round(tab, 3))
+  cat("\n", s, "( N =", sum(build_groups(d)$n), "at x1 )\n")
+  print(round(tab, 3))
   t7[[s]] <- data.frame(set = s, analysis = rownames(tab), round(tab, 4))
 }
 write.csv(do.call(rbind, t7), "output/analytic_scaling.csv", row.names = FALSE)
 
-# Independent check: exact errors against direct simulation from least-squares fits
-# (three levels, N = 54, unequal variances and slopes)
+# Independent check
 set.seed(11)
-n <- c(14, 22); g <- rep(1:2, n)   # first, the Type II contrast equals the line difference at t
-x <- c(rnorm(n[1], 0.5), rnorm(n[2], -0.3)); al <- c(1, 0.4); be <- c(1.2, 0.2)
-fit <- lm(al[g] + be[g] * x ~ x + factor(g))
-Sxx <- tapply(x, g, function(v) sum((v - mean(v))^2)); wt <- Sxx / sum(Sxx); xb <- tapply(x, g, mean)
-tpt <- wt[2] * xb[1] + wt[1] * xb[2]
-cat("\nType II difference", round(unname(coef(fit)[3]), 6), "formula", round(-(al[1] - al[2] + (be[1] - be[2]) * tpt), 6), "\n")
 
-n <- c(10, 16, 28); N <- sum(n); a <- 3; g <- rep(1:3, n); sdv <- c(2.2, 1, 0.6)[g]
-x0 <- rnorm(N) + c(.6, 0, -.5)[g]; xr <- x0 + 2; xc <- xr - mean(xr); be <- c(1.0, 0.2, -0.6)
-mu <- be[g] * x0; sA <- contr.sum(a)[g, ]; one <- rep(1, N); df <- N - 2 * a
+# (a) the Type II contrast equals the difference of the group lines at t
+n <- c(14, 22)
+g <- rep(1:2, n)
+x <- c(rnorm(n[1], 0.5), rnorm(n[2], -0.3))
+al <- c(1, 0.4)
+be <- c(1.2, 0.2)
+fit <- lm(al[g] + be[g] * x ~ x + factor(g))
+Sxx <- tapply(x, g, function(v) sum((v - mean(v))^2))
+wt <- Sxx / sum(Sxx)
+xb <- tapply(x, g, mean)
+tpt <- wt[2] * xb[1] + wt[1] * xb[2]
+formula_diff <- -(al[1] - al[2] + (be[1] - be[2]) * tpt)
+cat("\nType II difference", round(unname(coef(fit)[3]), 6), "formula", round(formula_diff, 6), "\n")
+
+# (b) exact errors against direct simulation from least-squares fits
+# (three levels, N = 54, unequal variances and slopes)
+n <- c(10, 16, 28)
+N <- sum(n)
+a <- 3
+g <- rep(1:3, n)
+sdv <- c(2.2, 1, 0.6)[g]
+x0 <- rnorm(N) + c(.6, 0, -.5)[g]
+xr <- x0 + 2
+xc <- xr - mean(xr)
+be <- c(1.0, 0.2, -0.6)
+mu <- be[g] * x0
+sA <- contr.sum(a)[g, ]
+one <- rep(1, N)
+df <- N - 2 * a
 Pf <- proj(cbind(one, sA, xc, sA * xc))
 ex3 <- c(TypeII = exact_p(proj(cbind(one, xc, sA)) - proj(cbind(one, xc)), Pf, a - 1, df, mu, sdv),
          raw = exact_p(Pf - proj(cbind(one, xr, sA * xr)), Pf, a - 1, df, mu, sdv),
@@ -113,7 +153,8 @@ ex3 <- c(TypeII = exact_p(proj(cbind(one, xc, sA)) - proj(cbind(one, xc)), Pf, a
 R <- 40000
 Y <- mu + sdv * matrix(rnorm(N * R), N, R)
 rss <- function(X) colSums(qr.resid(qr(X), Y)^2)
-rf <- rss(cbind(1, sA, xc, sA * xc)); cr <- qf(.95, a - 1, df)
+rf <- rss(cbind(1, sA, xc, sA * xc))
+cr <- qf(.95, a - 1, df)
 Fs <- function(r0) ((r0 - rf) / (a - 1)) / (rf / df)
 mc <- c(TypeII = mean(((rss(cbind(1, xc)) - rss(cbind(1, xc, sA))) / (a - 1)) / (rf / df) > cr),
         raw = mean(Fs(rss(cbind(1, xr, sA * xr))) > cr),
