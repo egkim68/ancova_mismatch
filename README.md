@@ -5,6 +5,7 @@ Code and results for "Errors That Grow With Sample Size: Hypothesis and Variance
 - `explore_ancova.R`, `explore_ancova_ext.R`, `scaling_ancova.R`: the simulations (confirmatory run, extension, scaling experiment)
 - `analysis.R`: the reported results, from the saved output
 - `analytic.R`: the exact calculations for normal errors
+- `example_salaries.R`: the applied example in the Supplementary Material
 - `validate_ancova.R`, `validate_python_ancova.py`: checks against base R, car, and statsmodels
 - `output/`: saved results
 - `docs/PROTOCOL_ancova_v1.md`: the protocol, fixed before the confirmatory run
